@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# All input and intermediate data (reproducible with `cropclass run all`)
+/data/
+/logs/
+*.part
+
+# Outputs: only the metrics and the result plots are versioned
+/outputs/*
+!outputs/figures/
+!outputs/metrics/
+outputs/figures/*
+!outputs/figures/*.png
+outputs/metrics/*
+!outputs/metrics/*.json
+!outputs/metrics/*.csv
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.env

@@ -1,0 +1,101 @@
+# =============================================================================
+#  Field-level crop classification - India (Rabi season)
+#  All paths are relative to the repository root.
+# =============================================================================
+
+project:
+  name: india-rabi-crop-mapping
+  data_dir: data
+  output_dir: outputs
+  random_seed: 42
+
+earth_engine:
+  project: cropclassification1907      # Google Cloud project registered for Earth Engine
+  max_concurrent_requests: 12
+
+# -----------------------------------------------------------------------------
+# Ground truth: AgriFieldNet India (IDinsight / Radiant Earth, CC-BY-4.0)
+# -----------------------------------------------------------------------------
+training_data:
+  source: agrifieldnet
+  min_field_pixels: 4                  # drop tiny fields (< 0.04 ha) - too few 10 m pixels
+  min_samples_per_class: 45            # crops with fewer surveyed fields are excluded (Potato: 41)
+  exclude_classes: [Green pea, Berseem, Coriander]   # 14-23 samples each - too few to learn
+
+# -----------------------------------------------------------------------------
+# Season (Sentinel-2 / Sentinel-1 time series used for features)
+# -----------------------------------------------------------------------------
+season:
+  name: "Rabi 2021-22"
+  start: "2021-10-01"
+  end: "2022-04-30"
+  period_months: 1                     # monthly composites -> 7 time steps
+
+# -----------------------------------------------------------------------------
+# Area of interest for mapping (~2,000 ha, Hadoti region, Rajasthan)
+# -----------------------------------------------------------------------------
+aoi:
+  name: "Baran (Hadoti), Rajasthan"
+  center: [76.60, 25.00]               # lon, lat - Baran district: dense, regular cropland
+  size_km: 4.5                         # square side -> ~2,025 ha
+
+# -----------------------------------------------------------------------------
+# Very-high-resolution basemap used for boundary delineation
+# -----------------------------------------------------------------------------
+basemap:
+  provider: esri                       # esri | google | bing  (see README licensing note)
+  zoom: 17                             # ~1.1 m/px at 25 N
+
+# -----------------------------------------------------------------------------
+# Field boundary delineation (Delineate Anything v2 / YOLO11-seg)
+# -----------------------------------------------------------------------------
+segmentation:
+  weights_url: https://huggingface.co/MykolaL/DelineateAnything/resolve/main/DelineateAnythingv2.pt
+  input_resolution_m: 3.6              # resample VHR basemap before inference (sub-metre over-segments)
+  preprocessing: clahe                 # none | percentile | clahe  (CLAHE recovers hazy, low-contrast areas)
+  channel_order: rgb
+  tile_size: 512
+  overlap: 0.5
+  confidence: 0.15
+  iou: 0.5
+  min_area_m2: 1000                    # 0.1 ha
+  max_area_m2: 300000                  # 30 ha (drops merged blobs / non-field segments)
+  min_compactness: 0.20                # 4*pi*A/P^2 - removes roads, canals and slivers
+  simplify_tolerance_m: 1.5
+  inner_buffer_m: 0.0
+
+# -----------------------------------------------------------------------------
+# Features: per-field zonal statistics on monthly composites
+# -----------------------------------------------------------------------------
+features:
+  s2_bands: [B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12]
+  indices: [NDVI, EVI, SAVI, GNDVI, NDRE, CIre, NDMI, NDWI, NDYI, PSRI]
+  use_sentinel1: true                  # VV, VH, VH/VV - cuts through winter fog
+  statistics: [mean, median]
+  cloud_score_threshold: 0.60          # Cloud Score+ cs_cdf
+  scale_m: 10
+  chunk_size: 150                      # features per Earth Engine request
+
+# -----------------------------------------------------------------------------
+# XGBoost
+# -----------------------------------------------------------------------------
+model:
+  cv_folds: 5
+  spatial_block_deg: 0.05              # ~5 km blocks for spatially grouped CV
+  class_weighting: balanced_sqrt       # none | balanced | balanced_sqrt
+  params:                              # regularised: labels are noisy, fields small
+    n_estimators: 2000
+    learning_rate: 0.03
+    max_depth: 4
+    min_child_weight: 5
+    subsample: 0.8
+    colsample_bytree: 0.3
+    reg_lambda: 5.0
+    reg_alpha: 0.1
+    gamma: 0.0
+    tree_method: hist
+    early_stopping_rounds: 150
+    eval_metric: mlogloss
+
+viz:
+  dpi: 220

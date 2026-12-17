@@ -1,0 +1,62 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cropclass"
+version = "1.0.0"
+description = "Field-level (object-based) crop type mapping for India: VHR field delineation + Sentinel-1/2 time series + XGBoost"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT (code); see README for data and model licences" }
+keywords = ["remote sensing", "crop classification", "sentinel-2", "xgboost", "field boundaries", "india", "agriculture"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: GIS",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "earthengine-api>=1.0",
+  "geopandas>=1.0",
+  "rasterio>=1.3",
+  "shapely>=2.0",
+  "pyproj>=3.6",
+  "numpy>=1.26",
+  "pandas>=2.1",
+  "pyarrow>=15",
+  "scipy>=1.11",
+  "scikit-learn>=1.4",
+  "xgboost>=2.1",
+  "ultralytics>=8.3",
+  "opencv-python>=4.9",
+  "mercantile>=1.2",
+  "Pillow>=10",
+  "requests>=2.31",
+  "matplotlib>=3.8",
+  "pydantic>=2.5",
+  "PyYAML>=6",
+  "click>=8.1",
+  "rich>=13",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+cropclass = "cropclass.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501", "B905", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,5 @@
+metric,value
+pixel_accuracy,0.686485881606923
+field_accuracy_majority_vote,0.7339534883720931
+mean_field_purity,0.8499507162683226
+n_test_pixels,26809.0
